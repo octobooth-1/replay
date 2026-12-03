@@ -1,0 +1,197 @@
+{
+	"provenance": "Actual public GitHub PR submitted through authenticated Replay UI and tRPC, persisted in PostgreSQL and executed by the standalone durable worker. No GitHub, tRPC, browser-page, or artifact request interception was used.",
+	"run": {
+		"id": "1211db89-7e65-4090-b9b2-3a34a7b56e66",
+		"organizationId": "UqX8zPl6r14pNY6xZiJ72rh33HRghW41",
+		"repositoryUrl": "https://github.com/octobooth-1/replay-example",
+		"pullRequestUrl": "https://github.com/octobooth-1/replay-example/pull/1",
+		"status": "completed",
+		"stopRequested": false,
+		"progress": "Browser comparison complete. Evidence saved; live previews remain on the runner host until stopped.",
+		"error": null,
+		"result": {
+			"ai": {
+				"reason": "AI explanations are disabled. All findings below come from deterministic browser assertions and pixel comparisons.",
+				"status": "unavailable"
+			},
+			"title": "Redesign checkout summary (intentional regression demo - do not merge)",
+			"baseSha": "4ec378914f2fbe2c8e8796562c5b03605509cda7",
+			"baseUrl": "http://127.0.0.1:35201",
+			"headSha": "ac15946cf64d59450730f1728e6bc7101824247e",
+			"headUrl": "http://127.0.0.1:37271",
+			"journeys": [
+				{
+					"id": "coupon-free-shipping-threshold",
+					"name": "Coupon keeps the order under the free-shipping threshold",
+					"steps": [
+						{
+							"id": "open",
+							"name": "Open the cart",
+							"assertions": [
+								{
+									"testId": "subtotal",
+									"expected": "$60.00",
+									"baseActual": "$60.00",
+									"basePassed": true,
+									"headActual": "$60.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "shipping-amount",
+									"expected": "$8.00",
+									"baseActual": "$8.00",
+									"basePassed": true,
+									"headActual": "$8.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "order-total",
+									"expected": "$68.00",
+									"baseActual": "$68.00",
+									"basePassed": true,
+									"headActual": "$68.00",
+									"headPassed": true,
+									"classification": "pass"
+								}
+							],
+							"totalPixels": 1152000,
+							"changedPixels": 51745,
+							"baseScreenshot": "journey-0-step-0-base.png",
+							"diffScreenshot": "journey-0-step-0-diff.png",
+							"headScreenshot": "journey-0-step-0-head.png"
+						},
+						{
+							"id": "quantity-two",
+							"name": "Set the quantity to 2",
+							"assertions": [
+								{
+									"testId": "subtotal",
+									"expected": "$120.00",
+									"baseActual": "$120.00",
+									"basePassed": true,
+									"headActual": "$120.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "shipping-amount",
+									"expected": "$0.00",
+									"baseActual": "$0.00",
+									"basePassed": true,
+									"headActual": "$0.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "order-total",
+									"expected": "$120.00",
+									"baseActual": "$120.00",
+									"basePassed": true,
+									"headActual": "$120.00",
+									"headPassed": true,
+									"classification": "pass"
+								}
+							],
+							"totalPixels": 1152000,
+							"changedPixels": 53860,
+							"baseScreenshot": "journey-0-step-1-base.png",
+							"diffScreenshot": "journey-0-step-1-diff.png",
+							"headScreenshot": "journey-0-step-1-head.png"
+						},
+						{
+							"id": "apply-coupon",
+							"name": "Apply coupon SAVE20",
+							"assertions": [
+								{
+									"testId": "coupon-message",
+									"expected": "SAVE20 applied: 20% off",
+									"baseActual": "SAVE20 applied: 20% off",
+									"basePassed": true,
+									"headActual": "SAVE20 applied: 20% off",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "subtotal",
+									"expected": "$120.00",
+									"baseActual": "$120.00",
+									"basePassed": true,
+									"headActual": "$120.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "discount-amount",
+									"expected": "-$24.00",
+									"baseActual": "-$24.00",
+									"basePassed": true,
+									"headActual": "-$24.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "discounted-subtotal",
+									"expected": "$96.00",
+									"baseActual": "$96.00",
+									"basePassed": true,
+									"headActual": "$96.00",
+									"headPassed": true,
+									"classification": "pass"
+								},
+								{
+									"testId": "shipping-amount",
+									"expected": "$8.00",
+									"baseActual": "$8.00",
+									"basePassed": true,
+									"headActual": "$0.00",
+									"headPassed": false,
+									"classification": "regression"
+								},
+								{
+									"testId": "order-total",
+									"expected": "$104.00",
+									"baseActual": "$104.00",
+									"basePassed": true,
+									"headActual": "$96.00",
+									"headPassed": false,
+									"classification": "regression"
+								}
+							],
+							"totalPixels": 1152000,
+							"changedPixels": 55102,
+							"baseScreenshot": "journey-0-step-2-base.png",
+							"diffScreenshot": "journey-0-step-2-diff.png",
+							"headScreenshot": "journey-0-step-2-head.png"
+						},
+						{
+							"id": "place-order",
+							"name": "Place the order",
+							"assertions": [
+								{
+									"testId": "confirmation-total",
+									"expected": "$104.00",
+									"baseActual": "$104.00",
+									"basePassed": true,
+									"headActual": "$96.00",
+									"headPassed": false,
+									"classification": "regression"
+								}
+							],
+							"totalPixels": 1152000,
+							"changedPixels": 54142,
+							"baseScreenshot": "journey-0-step-3-base.png",
+							"diffScreenshot": "journey-0-step-3-diff.png",
+							"headScreenshot": "journey-0-step-3-head.png"
+						}
+					]
+				}
+			],
+			"repository": "octobooth-1/replay-example",
+			"pullRequestNumber": 1
+		},
+		"createdAt": "2026-12-03T13:10:28.866Z",
+		"updatedAt": "2026-12-03T13:10:31.807Z"
+	}
+}

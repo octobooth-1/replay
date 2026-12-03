@@ -17,6 +17,7 @@
 	--rp-radius: 8px;
 	--rp-radius-sm: 5px;
 	--rp-shadow: 0 12px 40px #0000001f;
+	position: relative;
 	display: grid;
 	grid-row: 1 / -1;
 	grid-template-columns: 252px minmax(0, 1fr);

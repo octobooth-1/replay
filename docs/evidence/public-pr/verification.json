@@ -1,0 +1,22 @@
+{
+	"provenance": "Actual authenticated Replay UI, real GitHub PR resolution/fetch, durable PostgreSQL worker and artifact route; zero request interception.",
+	"runId": "1211db89-7e65-4090-b9b2-3a34a7b56e66",
+	"pullRequestUrl": "https://github.com/octobooth-1/replay-example/pull/1",
+	"baseSha": "4ec378914f2fbe2c8e8796562c5b03605509cda7",
+	"headSha": "ac15946cf64d59450730f1728e6bc7101824247e",
+	"checks": [
+		"13 base assertions pass",
+		"first two steps pass on both revisions",
+		"3 head-only regressions match observed shipping/total/confirmation",
+		"real pixel changes",
+		"separate live ports reachable",
+		"separate worktrees have exact immutable SHAs",
+		"12 authenticated PNG artifacts downloaded",
+		"real slider keyboard clipping",
+		"real heatmap rendering",
+		"journey navigation",
+		"no document overflow",
+		"no page errors"
+	],
+	"screenshots": ["public-pr-slider.png", "public-pr-heatmap.png"]
+}

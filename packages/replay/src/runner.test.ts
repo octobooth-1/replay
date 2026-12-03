@@ -34,6 +34,7 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 		data: process.env.REPLAY_DATA_DIR,
 		trusted: process.env.REPLAY_TRUSTED_REPOSITORIES,
 		secret: process.env.REPLAY_TEST_SECRET,
+		githubToken: process.env.REPLAY_GITHUB_TOKEN,
 	};
 	const originalFetch = globalThis.fetch;
 	const gitPath = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
@@ -94,7 +95,7 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 			],
 		};
 		const server = (value: string, color: string) =>
-			`import http from "node:http"; import fs from "node:fs"; if(process.env.REPLAY_TEST_SECRET) throw new Error("Secret leaked"); const side=process.cwd().split("/").pop(); http.createServer((req,res)=>{if(req.url==="/"||req.url==="/input")fs.appendFileSync(process.env.HOME+"/actions.log",side+":"+req.url+"\\n");res.setHeader("content-type","text/html");res.end('<body><div data-testid="total">10</div><div data-testid="state">Waiting</div><input data-testid="coupon" oninput="fetch(&quot;/input&quot;)"><select data-testid="size"><option value="M">M</option></select><input type="checkbox" data-testid="check"><button data-testid="apply" onclick="setTimeout(()=>{document.querySelector(\\'[data-testid=total]\\').textContent=\\'${value}\\';document.body.style.background=\\'${color}\\';document.querySelector(\\'[data-testid=state]\\').textContent=\\'Applied\\'},200)">Apply</button></body>')}).listen(process.env.PORT,process.env.HOST);`;
+			`import http from "node:http"; import fs from "node:fs"; if(process.env.REPLAY_TEST_SECRET || process.env.REPLAY_GITHUB_TOKEN) throw new Error("Secret leaked"); const side=process.cwd().split("/").pop(); http.createServer((req,res)=>{if(req.url==="/"||req.url==="/input")fs.appendFileSync(process.env.HOME+"/actions.log",side+":"+req.url+"\\n");res.setHeader("content-type","text/html");res.end('<body><div data-testid="total">10</div><div data-testid="state">Waiting</div><input data-testid="coupon" oninput="fetch(&quot;/input&quot;)"><select data-testid="size"><option value="M">M</option></select><input type="checkbox" data-testid="check"><button data-testid="apply" onclick="setTimeout(()=>{document.querySelector(\\'[data-testid=total]\\').textContent=\\'${value}\\';document.body.style.background=\\'${color}\\';document.querySelector(\\'[data-testid=state]\\').textContent=\\'Applied\\'},200)">Apply</button></body>')}).listen(process.env.PORT,process.env.HOST);`;
 		await writeFile(path.join(work, "server.mjs"), server("10", "white"));
 		await writeFile(
 			path.join(work, "replay.config.json"),
@@ -117,18 +118,30 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 		process.env.REPLAY_DATA_DIR = data;
 		process.env.REPLAY_TRUSTED_REPOSITORIES = "owner/repo,contributor/fork";
 		process.env.REPLAY_TEST_SECRET = "must-not-reach-repository-code";
+		process.env.REPLAY_GITHUB_TOKEN = "metadata-only-test-token";
 		await stopComparison("not-started-run");
 		globalThis.fetch = async (input, init) => {
-			if (String(input).startsWith("https://api.github.com/"))
+			if (String(input).startsWith("https://api.github.com/")) {
+				assert.equal(
+					new Headers(init?.headers).get("Authorization"),
+					"Bearer metadata-only-test-token",
+				);
 				return new Response(
 					JSON.stringify({
 						number: 7,
 						title: "Test",
-						base: { sha: baseSha, repo: { full_name: "owner/repo" } },
-						head: { sha: headSha, repo: { full_name: "contributor/fork" } },
+						base: {
+							sha: baseSha,
+							repo: { full_name: "owner/repo", private: false },
+						},
+						head: {
+							sha: headSha,
+							repo: { full_name: "contributor/fork", private: false },
+						},
 					}),
 					{ status: 200 },
 				);
+			}
 			return originalFetch(input, init);
 		};
 		const progress: string[] = [];
@@ -308,6 +321,9 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 		else process.env.REPLAY_TRUSTED_REPOSITORIES = original.trusted;
 		if (original.secret === undefined) delete process.env.REPLAY_TEST_SECRET;
 		else process.env.REPLAY_TEST_SECRET = original.secret;
+		if (original.githubToken === undefined)
+			delete process.env.REPLAY_GITHUB_TOKEN;
+		else process.env.REPLAY_GITHUB_TOKEN = original.githubToken;
 		await rm(root, { recursive: true, force: true });
 	}
 });

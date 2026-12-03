@@ -2,11 +2,15 @@ import { z } from "zod";
 
 const namePattern = /^[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?$/;
 const sha = z.string().regex(/^[0-9a-f]{40}$/i);
+const repositoryMetadata = z.object({
+	full_name: z.string(),
+	private: z.boolean(),
+});
 const pullSchema = z.object({
 	number: z.number().int().positive(),
 	title: z.string(),
-	base: z.object({ sha, repo: z.object({ full_name: z.string() }) }),
-	head: z.object({ sha, repo: z.object({ full_name: z.string() }).nullable() }),
+	base: z.object({ sha, repo: repositoryMetadata }),
+	head: z.object({ sha, repo: repositoryMetadata.nullable() }),
 });
 
 function githubPath(input: string): string[] {
@@ -122,21 +126,25 @@ export async function resolvePullRequest(
 	const parsed = parsePullRequestUrl(pullRequestUrl);
 	const repository = validateRepositoryMatch(repositoryUrl, pullRequestUrl);
 	assertTrustedRepository(repository);
-	// GitHub's metadata endpoint is public; no token is passed to repo code or git.
+	const headers: Record<string, string> = {
+		Accept: "application/vnd.github+json",
+		"User-Agent": "replay",
+	};
+	// Optional metadata-only authentication supports GitHub proxies/rate limits.
+	// The separate minimal child environment never passes this token to code or git.
+	const token = process.env.REPLAY_GITHUB_TOKEN?.trim();
+	if (token) headers.Authorization = `Bearer ${token}`;
 	const response = await fetch(
 		`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/pulls/${parsed.number}`,
 		{
-			headers: {
-				Accept: "application/vnd.github+json",
-				"User-Agent": "internal-os-replay",
-			},
+			headers,
 			signal: AbortSignal.timeout(30_000), // Bound a stalled metadata request to 30 seconds.
 			redirect: "error",
 		},
 	);
 	if (!response.ok)
 		throw new Error(
-			`GitHub PR metadata request failed (${response.status}); check that the pull request is public and the API rate limit is not exhausted.`,
+			`GitHub PR metadata request failed (${response.status}); check that the pull request is public. For authentication failures or API rate limits, configure a valid REPLAY_GITHUB_TOKEN on the worker; it is used only for GitHub metadata.`,
 		);
 	const data = pullSchema.parse(await response.json());
 	if (
@@ -150,6 +158,10 @@ export async function resolvePullRequest(
 	if (!data.head.repo)
 		throw new Error(
 			"The pull request's head repository was deleted and cannot be fetched",
+		);
+	if (data.base.repo.private || data.head.repo.private)
+		throw new Error(
+			"Replay currently supports public repositories only. Choose a public base and head repository; a metadata token does not enable private-code execution.",
 		);
 	assertTrustedRepository(data.head.repo.full_name);
 	return {

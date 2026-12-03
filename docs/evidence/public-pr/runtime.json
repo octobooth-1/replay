@@ -1,0 +1,25 @@
+{
+	"runId": "1211db89-7e65-4090-b9b2-3a34a7b56e66",
+	"pullRequestUrl": "https://github.com/octobooth-1/replay-example/pull/1",
+	"baseUrl": "http://127.0.0.1:35201",
+	"headUrl": "http://127.0.0.1:37271",
+	"worktrees": {
+		"base": {
+			"pathRelativeToDataRoot": "1211db89-7e65-4090-b9b2-3a34a7b56e66/base",
+			"observedSha": "4ec378914f2fbe2c8e8796562c5b03605509cda7"
+		},
+		"head": {
+			"pathRelativeToDataRoot": "1211db89-7e65-4090-b9b2-3a34a7b56e66/head",
+			"observedSha": "ac15946cf64d59450730f1728e6bc7101824247e"
+		}
+	},
+	"previewReachability": "Both distinct loopback ports returned real HTTP 200 on the runner host at capture time. These are not publicly forwarded URLs.",
+	"durableJob": {
+		"id": "811241b3-a71a-4f92-b17e-9072827b3ee9",
+		"type": "replay.compare",
+		"status": "completed",
+		"attemptCount": 1,
+		"comparisonStatus": "completed",
+		"hasPersistedResult": true
+	}
+}

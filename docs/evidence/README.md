@@ -1,9 +1,13 @@
 # Verification evidence
 
-These are **local integration and UI test artifacts**, not results from the
-requested public example pull request. Publication/execution of that separate
-example was blocked by its session's repository-trust/permission gates at the
-time these artifacts were recorded. No public PR result has been fabricated.
+**Actual public PR acceptance is now recorded in
+[`public-pr/`](./public-pr/README.md)**: authenticated UI submission, real GitHub
+metadata/commits, durable PostgreSQL worker, live applications, screenshots and
+artifact routes, with no request interception.
+
+The separate local integration and renderer fixtures below are retained for
+focused regression checks. Their mocked transport is labeled explicitly and
+must not be confused with the public PR evidence.
 
 ## Real local-git engine test
 
@@ -56,7 +60,7 @@ document overflow outside the application's own scroller.
 
 These renderer checks are separate from the API integration suite's real
 membership, atomic job persistence and worker tests. Neither substitutes for the
-still-pending final execution of the public shipping-regression PR.
+separately recorded public shipping-regression PR execution.
 
 The API suite also runs the actual Replay worker with repository execution
 disabled, observes a persisted trust failure with no fabricated result, then

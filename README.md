@@ -49,6 +49,14 @@ improves the visual design while incorrectly granting free shipping ($96 total).
 Replay derives that regression from the actual DOM observations against the
 base-authored journey, not from knowledge of the fixture.
 
+**Verified against the real public
+[octobooth-1/replay-example#1](https://github.com/octobooth-1/replay-example/pull/1):**
+all 13 base assertions passed; Replay observed three head-only regressions:
+shipping `$8.00 -> $0.00`, order total `$104.00 -> $96.00`, and confirmation total
+`$104.00 -> $96.00`. The first two steps pass on both revisions despite their
+intentional visual redesign. [Exact refs, persisted run, real screenshots and
+interception-free UI evidence](./docs/evidence/public-pr/README.md) are included.
+
 ## Repository contract
 
 Commit `replay.config.json` to the **base revision** of the repository under
@@ -105,6 +113,11 @@ Public github.com repository and pull-request URLs are supported, including
 fork-based PRs (both base and fork must be explicitly allowlisted). Exact commit SHAs are resolved via GitHub and checked out
 detached. Private repositories, GitHub Enterprise, automatic dependency setup,
 service provisioning and authenticated application journeys are not implemented.
+GitHub metadata is anonymous by default. If your host requires authenticated
+GitHub API requests or reaches its anonymous rate limit, set
+`REPLAY_GITHUB_TOKEN` **on the worker only**. This optional token is sent only to
+the fixed GitHub metadata endpoint, never repository commands, Git, browsers,
+or AI providers; authenticated metadata still rejects private repositories.
 
 ## Trust and deployment
 
