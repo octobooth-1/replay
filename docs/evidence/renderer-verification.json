@@ -5,7 +5,9 @@
 		"baseline existing-failure vs regression",
 		"keyboard-accessible slider updates image clip",
 		"actual heatmap PNG decodes",
+		"no body overflow",
 		"no page errors"
 	],
+	"framing": "1440x1700 viewport, review scroller explicitly reset to top after keyboard interaction; local-fixture provenance visible.",
 	"screenshots": ["replay-fixture-slider.png", "replay-fixture-heatmap.png"]
 }

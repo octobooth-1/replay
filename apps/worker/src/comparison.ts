@@ -26,11 +26,18 @@ export async function executeComparison(
 			);
 		}
 	}
+	async function checkpoint() {
+		await verifyLease();
+		if (await comparisonStopRequested(runId, organizationId)) {
+			throw new Error("Comparison stopped by user");
+		}
+	}
 	await verifyLease();
 	const run = await findComparison(runId, organizationId);
 	if (!run)
 		throw new Error(`Comparison ${runId} not found in its owning organization`);
-	if (run.status === "completed" || run.status === "stopped") return;
+	if ((run.status === "completed" && run.result) || run.status === "stopped")
+		return;
 	if (await comparisonStopRequested(runId, organizationId)) {
 		await executeStop(payload);
 		return;
@@ -40,11 +47,9 @@ export async function executeComparison(
 			runId,
 			repositoryUrl: run.repositoryUrl,
 			pullRequestUrl: run.pullRequestUrl,
+			checkpoint,
 			onProgress: async (status, progress) => {
-				await verifyLease();
-				if (await comparisonStopRequested(runId, organizationId)) {
-					throw new Error("Comparison stopped by user");
-				}
+				await checkpoint();
 				await updateComparison(runId, organizationId, {
 					status,
 					progress,

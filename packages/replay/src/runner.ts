@@ -39,7 +39,14 @@ export interface RunComparisonOptions {
 	runId: string;
 	repositoryUrl: string;
 	pullRequestUrl: string;
-	onProgress: (status: ComparisonStatus, progress: string) => Promise<void>;
+	checkpoint?: () => Promise<void>;
+	onProgress: (
+		status: Exclude<
+			ComparisonStatus,
+			"queued" | "completed" | "failed" | "stopped"
+		>,
+		progress: string,
+	) => Promise<void>;
 }
 
 async function checkStopped(root: string): Promise<void> {
@@ -72,12 +79,13 @@ async function waitReady(
 	root: string,
 	record: ServerRecord,
 	readyPath: string,
+	checkpoint: () => Promise<void>,
 ): Promise<void> {
 	const url = `http://127.0.0.1:${record.port}`;
 	// Give development servers 60 seconds to start; fail rather than report a fictitious URL.
 	const deadline = Date.now() + 60_000;
 	while (Date.now() < deadline) {
-		await checkStopped(root);
+		await checkpoint();
 		if (!(await serverIsRunning(root, record)))
 			throw new Error(
 				`${record.side} server exited before becoming ready; inspect ${record.side}.log in the run directory`,
@@ -144,8 +152,12 @@ export async function runComparison(
 	if (!info.isDirectory() || info.isSymbolicLink())
 		throw new Error("Invalid run directory");
 	const unlock = await lockRun(root);
-	try {
+	const checkpoint = async () => {
 		await checkStopped(root);
+		await options.checkpoint?.();
+	};
+	try {
+		await checkpoint();
 		// A reclaimed durable job reuses its run ID. Release only this run's
 		// recorded processes/worktrees before retrying an interrupted attempt.
 		await cleanup(root);
@@ -155,7 +167,7 @@ export async function runComparison(
 			options.pullRequestUrl,
 			options.repositoryUrl,
 		);
-		await checkStopped(root);
+		await checkpoint();
 		await options.onProgress(
 			"starting",
 			"Fetching exact base and head commits",
@@ -168,7 +180,7 @@ export async function runComparison(
 			`https://github.com/${pr.repository}.git`,
 			pr.baseSha,
 		]);
-		await checkStopped(root);
+		await checkpoint();
 		await git(root, [
 			"--git-dir=repo.git",
 			"fetch",
@@ -176,7 +188,7 @@ export async function runComparison(
 			`https://github.com/${pr.headRepository}.git`,
 			pr.headSha,
 		]);
-		await checkStopped(root);
+		await checkpoint();
 		await git(root, [
 			"--git-dir=repo.git",
 			"worktree",
@@ -193,7 +205,7 @@ export async function runComparison(
 			path.join(root, "head"),
 			pr.headSha,
 		]);
-		await checkStopped(root);
+		await checkpoint();
 		const config = await readBaseConfig(root);
 		const basePort = await allocatePort();
 		let headPort = await allocatePort();
@@ -202,8 +214,8 @@ export async function runComparison(
 		const base = await startServer(root, "base", config.app.command, basePort);
 		const head = await startServer(root, "head", config.app.command, headPort);
 		await Promise.all([
-			waitReady(root, base, config.app.readyPath),
-			waitReady(root, head, config.app.readyPath),
+			waitReady(root, base, config.app.readyPath, checkpoint),
+			waitReady(root, head, config.app.readyPath, checkpoint),
 		]);
 		const baseUrl = `http://127.0.0.1:${basePort}`;
 		const headUrl = `http://127.0.0.1:${headPort}`;
@@ -211,10 +223,8 @@ export async function runComparison(
 			"capturing",
 			"Running journeys and comparing screenshots",
 		);
-		const journeys = await capture(root, config, baseUrl, headUrl, () =>
-			checkStopped(root),
-		);
-		await checkStopped(root);
+		const journeys = await capture(root, config, baseUrl, headUrl, checkpoint);
+		await checkpoint();
 		for (const server of [base, head]) {
 			if (!(await serverIsRunning(root, server)))
 				throw new Error(`${server.side} server exited during capture`);
@@ -231,8 +241,8 @@ export async function runComparison(
 			ai: { status: "unavailable", reason: "AI analysis is not configured" },
 		};
 		await options.onProgress(
-			"completed",
-			"Comparison complete; servers remain running until stopped",
+			"capturing",
+			"Browser evidence captured; awaiting durable result persistence",
 		);
 		return result;
 	} catch (error) {

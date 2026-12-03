@@ -5,12 +5,15 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { auth } from "@internal-os/auth";
 import { db } from "@internal-os/db";
-import { createComparison } from "@internal-os/db/comparisons";
+import {
+	createComparison,
+	updateComparison,
+} from "@internal-os/db/comparisons";
 import { enqueueJob } from "@internal-os/db/jobs";
 import { member, organization, user } from "@internal-os/db/schema/auth";
 import { comparison } from "@internal-os/db/schema/comparisons";
 import { job } from "@internal-os/db/schema/jobs";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { appRouter } from "./routers/index.ts";
 
@@ -43,6 +46,19 @@ async function caller(cookie: string) {
 	return appRouter.createCaller({
 		auth: null,
 		session: await auth.api.getSession({ headers: new Headers({ cookie }) }),
+	});
+}
+async function runWorker(maxAttempts = "3") {
+	await promisify(execFile)(process.execPath, ["src/index.ts", "--once"], {
+		cwd: fileURLToPath(new URL("../../../apps/worker/", import.meta.url)),
+		env: {
+			...process.env,
+			JOB_LEASE_MS: "60000",
+			JOB_RECONCILE_INTERVAL_MS: "30000",
+			JOB_MAX_ATTEMPTS: maxAttempts,
+			REPLAY_TRUSTED_REPOSITORIES: "",
+			REPLAY_DATA_DIR: `/tmp/replay-api-${suffix}`,
+		},
 	});
 }
 after(async () => {
@@ -113,15 +129,7 @@ test("returning members can select an organization; API enforces membership and 
 		"pending",
 	);
 	// Use the actual one-shot worker with the documented example configuration.
-	await promisify(execFile)(process.execPath, ["src/index.ts", "--once"], {
-		cwd: fileURLToPath(new URL("../../../apps/worker/", import.meta.url)),
-		env: {
-			...process.env,
-			JOB_LEASE_MS: "60000",
-			JOB_RECONCILE_INTERVAL_MS: "30000",
-			JOB_MAX_ATTEMPTS: "3",
-		},
-	});
+	await runWorker();
 	assert.equal(
 		(await activeCaller.systemTestJob({ id: queued.id })).status,
 		"completed",
@@ -171,6 +179,43 @@ test("returning members can select an organization; API enforces membership and 
 	);
 	assert.ok(
 		(await activeCaller.replay.list()).some((run) => run.id === replayRun.id),
+	);
+	// A crash between progress and result persistence must not leave a terminal
+	// success. The rejected transition leaves this same job/run retryable.
+	await assert.rejects(
+		updateComparison(replayRun.id, organizationId, { status: "completed" }),
+		(error) => {
+			assert.ok(error instanceof Error);
+			assert.match(String(error.cause), /comparison_completed_result_check/);
+			return true;
+		},
+	);
+	assert.equal(
+		(await activeCaller.replay.get({ id: replayRun.id })).status,
+		"queued",
+	);
+	// Execute the actual Replay handler with execution disabled. A terminal
+	// trust failure must be persisted rather than success-shaped evidence.
+	await runWorker("1");
+	const rejectedRun = await activeCaller.replay.get({ id: replayRun.id });
+	assert.equal(rejectedRun.status, "failed");
+	assert.match(rejectedRun.error ?? "", /not trusted/);
+	assert.equal(rejectedRun.result, null);
+	await activeCaller.replay.stop({ id: replayRun.id });
+	const cleanupJobs = await db
+		.select({ id: job.id })
+		.from(job)
+		.where(
+			and(
+				eq(job.type, "replay.stop"),
+				sql`${job.payload}->>'runId' = ${replayRun.id}`,
+			),
+		);
+	jobs.push(...cleanupJobs.map((row) => row.id));
+	await runWorker("1");
+	assert.equal(
+		(await activeCaller.replay.get({ id: replayRun.id })).status,
+		"stopped",
 	);
 	const foreignRun = await createComparison({
 		organizationId: foreignOrganizationId,

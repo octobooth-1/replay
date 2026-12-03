@@ -4,8 +4,8 @@
 		"repository": "owner/repo",
 		"pullRequestNumber": 7,
 		"title": "Test",
-		"baseSha": "3603ceea5fe4f0591cf9069c74ce9273104d6006",
-		"headSha": "1e54b7a543a837717a9e53940972aba95c23ab35",
+		"baseSha": "27af04c3db68a84099e7903e110cfb13e6ea7c8b",
+		"headSha": "3fd7bbbfbc23f44bfb5513c33cffa433934f8ba1",
 		"baseUrl": null,
 		"headUrl": null,
 		"journeys": [

@@ -94,7 +94,7 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 			],
 		};
 		const server = (value: string, color: string) =>
-			`import http from "node:http"; if(process.env.REPLAY_TEST_SECRET) throw new Error("Secret leaked"); http.createServer((req,res)=>{res.setHeader("content-type","text/html");res.end('<body><div data-testid="total">10</div><div data-testid="state">Waiting</div><input data-testid="coupon"><select data-testid="size"><option value="M">M</option></select><input type="checkbox" data-testid="check"><button data-testid="apply" onclick="setTimeout(()=>{document.querySelector(\\'[data-testid=total]\\').textContent=\\'${value}\\';document.body.style.background=\\'${color}\\';document.querySelector(\\'[data-testid=state]\\').textContent=\\'Applied\\'},200)">Apply</button></body>')}).listen(process.env.PORT,process.env.HOST);`;
+			`import http from "node:http"; import fs from "node:fs"; if(process.env.REPLAY_TEST_SECRET) throw new Error("Secret leaked"); const side=process.cwd().split("/").pop(); http.createServer((req,res)=>{if(req.url==="/"||req.url==="/input")fs.appendFileSync(process.env.HOME+"/actions.log",side+":"+req.url+"\\n");res.setHeader("content-type","text/html");res.end('<body><div data-testid="total">10</div><div data-testid="state">Waiting</div><input data-testid="coupon" oninput="fetch(&quot;/input&quot;)"><select data-testid="size"><option value="M">M</option></select><input type="checkbox" data-testid="check"><button data-testid="apply" onclick="setTimeout(()=>{document.querySelector(\\'[data-testid=total]\\').textContent=\\'${value}\\';document.body.style.background=\\'${color}\\';document.querySelector(\\'[data-testid=state]\\').textContent=\\'Applied\\'},200)">Apply</button></body>')}).listen(process.env.PORT,process.env.HOST);`;
 		await writeFile(path.join(work, "server.mjs"), server("10", "white"));
 		await writeFile(
 			path.join(work, "replay.config.json"),
@@ -145,7 +145,7 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 			"resolving",
 			"starting",
 			"capturing",
-			"completed",
+			"capturing",
 		]);
 		assert.equal(result.baseSha, baseSha);
 		assert.equal(result.headSha, headSha);
@@ -232,6 +232,43 @@ test("runs isolated base and fork head, compares real images and keeps servers u
 		assert.ok(!existsSync(path.join(data, "test-run", "base")));
 		assert.ok(
 			(await readFile(path.join(data, "test-run", "stop"))).length === 0,
+		);
+		let capturing = false;
+		await assert.rejects(
+			runComparison({
+				runId: "cancel-run",
+				repositoryUrl: "https://github.com/owner/repo",
+				pullRequestUrl: "https://github.com/owner/repo/pull/7",
+				onProgress: async (status) => {
+					capturing = status === "capturing";
+				},
+				checkpoint: async () => {
+					if (!capturing) return;
+					const actions = await readFile(
+						path.join(data, "cancel-run", "actions.log"),
+						"utf8",
+					);
+					// Readiness also visits /. Only stop once capture has navigated
+					// both pages; the next action would fill the coupon.
+					if (
+						actions.split("base:/\n").length > 2 &&
+						actions.split("head:/\n").length > 2
+					) {
+						throw new Error("User requested stop between actions");
+					}
+				},
+			}),
+			/User requested stop between actions/,
+		);
+		assert.doesNotMatch(
+			await readFile(path.join(data, "cancel-run", "actions.log"), "utf8"),
+			/:\/input/,
+		);
+		assert.deepEqual(await readServers(path.join(data, "cancel-run")), []);
+		assert.ok(
+			!existsSync(
+				path.join(data, "cancel-run", "artifacts", "journey-0-step-0-base.png"),
+			),
 		);
 		await assert.rejects(
 			runComparison({

@@ -1,0 +1,2 @@
+UPDATE "comparison" SET "status" = 'failed', "progress" = 'Recovered incomplete completion; start a new comparison', "error" = 'The previous worker marked this comparison complete without persisting evidence.' WHERE "status" = 'completed' AND "result" IS NULL;--> statement-breakpoint
+ALTER TABLE "comparison" ADD CONSTRAINT "comparison_completed_result_check" CHECK ("comparison"."status" <> 'completed' OR "comparison"."result" IS NOT NULL);

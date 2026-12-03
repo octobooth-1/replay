@@ -21,7 +21,8 @@ base remains `10` and head becomes `20`; expectation `10` is a regression and
 expectation `20` is an improvement. The test also checks that head cannot weaken
 the base configuration, inherited secrets are excluded, previews remain reachable,
 cleanup works from a different process, failed attempts can retry, and artifact
-traversal/symlinks are rejected.
+traversal/symlinks are rejected. A stop checkpoint after both navigations
+prevents the next input action from executing and releases both processes.
 
 Reproduce on Linux after installing Chromium:
 
@@ -48,8 +49,17 @@ were intercepted only in this browser test**, without seeding production databas
 results. The screenshot itself labels the run as a local fixture, not a public
 PR. Browser checks exercised step selection, existing-failure/regression labels,
 keyboard slider movement with the actual clipping change, decoded heatmap PNG,
-and absence of uncaught page errors.
+and absence of uncaught page errors. Captures use a deliberate viewport with
+the internal review scroller reset to the top, keeping provenance visible.
+The review shell is constrained to its viewport; the browser check also rejects
+document overflow outside the application's own scroller.
 
 These renderer checks are separate from the API integration suite's real
 membership, atomic job persistence and worker tests. Neither substitutes for the
 still-pending final execution of the public shipping-regression PR.
+
+The API suite also runs the actual Replay worker with repository execution
+disabled, observes a persisted trust failure with no fabricated result, then
+processes its durable cleanup job. It verifies that the database rejects a
+premature completed-without-result transition while leaving the queued run
+retryable, closing the worker crash window between progress and saved evidence.

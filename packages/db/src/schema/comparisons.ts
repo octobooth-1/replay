@@ -2,8 +2,10 @@ import type {
 	ComparisonResult,
 	ComparisonRun,
 } from "@internal-os/replay/types";
+import { sql } from "drizzle-orm";
 import {
 	boolean,
+	check,
 	index,
 	jsonb,
 	pgEnum,
@@ -53,6 +55,10 @@ export const comparison = pgTable(
 		index("comparison_organization_created_idx").on(
 			table.organizationId,
 			table.createdAt,
+		),
+		check(
+			"comparison_completed_result_check",
+			sql`${table.status} <> 'completed' OR ${table.result} IS NOT NULL`,
 		),
 	],
 );
