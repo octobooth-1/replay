@@ -1,0 +1,31 @@
+{
+	"name": "@internal-os/api",
+	"type": "module",
+	"exports": {
+		".": {
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"test:integration": "node --import ../db/test-setup.ts --test --test-concurrency=1 src/*.test.ts",
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@internal-os/auth": "workspace:*",
+		"@internal-os/db": "workspace:*",
+		"@internal-os/env": "workspace:*",
+		"@trpc/client": "catalog:",
+		"@trpc/server": "catalog:",
+		"dotenv": "catalog:",
+		"next": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@internal-os/config": "workspace:*",
+		"typescript": "catalog:",
+		"drizzle-orm": "^0.45.2"
+	}
+}
