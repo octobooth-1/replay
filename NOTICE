@@ -1,0 +1,11 @@
+Replay is built on Cachaza's internal-os-starter:
+https://github.com/Cachaza/internal-os-starter
+
+The starter's Next.js/tRPC application boundary, Better Auth organizations,
+Drizzle/PostgreSQL persistence, durable job system, worker and shared UI
+package are materially reused. Its original Git history is retained.
+
+Replay's new review interface uses custom accessible native components;
+the starter's existing shadcn components remain for authentication and
+organization management. Vercel AI SDK powers optional explanations only.
+Third-party packages retain their respective licenses.

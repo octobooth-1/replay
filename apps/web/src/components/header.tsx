@@ -10,7 +10,12 @@ import UserMenu from "./user-menu";
 export default function Header() {
 	const pathname = usePathname();
 
-	if (pathname.startsWith("/dashboard") || pathname === "/login") return null;
+	if (
+		pathname === "/" ||
+		pathname.startsWith("/dashboard") ||
+		pathname === "/login"
+	)
+		return null;
 
 	const links = [
 		{ to: "/", label: "Inicio" },

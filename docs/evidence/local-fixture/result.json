@@ -1,0 +1,82 @@
+{
+	"provenance": "Local two-commit integration fixture; GitHub metadata and remote transport were mocked. This is not public PR evidence.",
+	"result": {
+		"repository": "owner/repo",
+		"pullRequestNumber": 7,
+		"title": "Test",
+		"baseSha": "3603ceea5fe4f0591cf9069c74ce9273104d6006",
+		"headSha": "1e54b7a543a837717a9e53940972aba95c23ab35",
+		"baseUrl": null,
+		"headUrl": null,
+		"journeys": [
+			{
+				"id": "cart",
+				"name": "Cart",
+				"steps": [
+					{
+						"id": "open",
+						"name": "Open",
+						"baseScreenshot": "journey-0-step-0-base.png",
+						"headScreenshot": "journey-0-step-0-head.png",
+						"diffScreenshot": "journey-0-step-0-diff.png",
+						"changedPixels": 0,
+						"totalPixels": 76800,
+						"assertions": [
+							{
+								"testId": "total",
+								"expected": "wrong",
+								"baseActual": "10",
+								"headActual": "10",
+								"basePassed": false,
+								"headPassed": false,
+								"classification": "existing-failure"
+							},
+							{
+								"testId": "total",
+								"expected": "10",
+								"baseActual": "10",
+								"headActual": "10",
+								"basePassed": true,
+								"headPassed": true,
+								"classification": "pass"
+							}
+						]
+					},
+					{
+						"id": "apply",
+						"name": "Apply",
+						"baseScreenshot": "journey-0-step-1-base.png",
+						"headScreenshot": "journey-0-step-1-head.png",
+						"diffScreenshot": "journey-0-step-1-diff.png",
+						"changedPixels": 70797,
+						"totalPixels": 76800,
+						"assertions": [
+							{
+								"testId": "total",
+								"expected": "10",
+								"baseActual": "10",
+								"headActual": "20",
+								"basePassed": true,
+								"headPassed": false,
+								"classification": "regression"
+							},
+							{
+								"testId": "total",
+								"expected": "20",
+								"baseActual": "10",
+								"headActual": "20",
+								"basePassed": false,
+								"headPassed": true,
+								"classification": "improvement"
+							}
+						]
+					}
+				]
+			}
+		],
+		"ai": {
+			"status": "unavailable",
+			"reason": "AI analysis is not configured"
+		}
+	}
+}

@@ -12,9 +12,12 @@ services:
       - path: apps/web/.env
         required: true
     environment:
+      REPLAY_DATA_DIR: /var/lib/replay
       BETTER_AUTH_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/internal_os
+    volumes:
+      - replay_evidence:/var/lib/replay:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,10 +58,13 @@ services:
       - path: apps/worker/.env
         required: true
     environment:
+      REPLAY_DATA_DIR: /var/lib/replay
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/internal_os
       JOB_RECONCILE_INTERVAL_MS: ${JOB_RECONCILE_INTERVAL_MS:-30000}
       JOB_LEASE_MS: ${JOB_LEASE_MS:-60000}
       JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-3}
+    volumes:
+      - replay_evidence:/var/lib/replay
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,3 +92,4 @@ services:
 
 volumes:
   internal_os_postgres_data:
+  replay_evidence:

@@ -9,6 +9,7 @@ import {
 	subscribeToJobNotifications,
 } from "@internal-os/db";
 import { z } from "zod";
+import { executeComparison, executeStop } from "./comparison.ts";
 
 const workerConfig = z
 	.object({
@@ -81,6 +82,14 @@ async function executeJob(
 
 	try {
 		switch (job.type) {
+			case "replay.compare":
+				await executeComparison(job.payload, () =>
+					renewJobLease(job.id, lockToken),
+				);
+				break;
+			case "replay.stop":
+				await executeStop(job.payload);
+				break;
 			case "system.test":
 				console.info("system.test", job.payload);
 				break;
@@ -102,7 +111,7 @@ async function executeJob(
 }
 
 async function main() {
-	console.info("Internal OS worker started");
+	console.info("Replay worker started");
 	const runOnce = process.argv.includes("--once");
 	let subscription: JobNotificationSubscription | undefined;
 
@@ -166,7 +175,7 @@ async function main() {
 
 	await subscription?.close();
 	await db.$client.end();
-	console.info("Internal OS worker stopped");
+	console.info("Replay worker stopped");
 }
 
 await main();

@@ -16,7 +16,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="es" suppressHydrationWarning className="font-sans">
+		<html lang="en" suppressHydrationWarning className="font-sans">
 			<body className="antialiased">
 				<Providers>
 					<div className="grid h-svh grid-rows-[auto_1fr]">

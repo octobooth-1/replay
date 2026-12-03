@@ -17,6 +17,7 @@
 		"@internal-os/auth": "workspace:*",
 		"@internal-os/db": "workspace:*",
 		"@internal-os/env": "workspace:*",
+		"@internal-os/replay": "workspace:*",
 		"@trpc/client": "catalog:",
 		"@trpc/server": "catalog:",
 		"dotenv": "catalog:",

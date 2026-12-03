@@ -1,5 +1,5 @@
 {
-	"name": "internal-os-starter",
+	"name": "replay",
 	"private": true,
 	"workspaces": [
 		"apps/*",
@@ -27,7 +27,8 @@
 		"docker:down": "docker compose down",
 		"docker:logs": "docker compose logs -f",
 		"check": "biome check --write .",
-		"test": "node --test scripts/*.test.mjs && pnpm --filter @internal-os/env test",
+		"test": "node --test scripts/*.test.mjs && pnpm --filter @internal-os/env test && pnpm --filter web test",
+		"test:replay": "pnpm --filter @internal-os/replay test",
 		"setup:local": "node scripts/setup-local.mjs"
 	},
 	"dependencies": {

@@ -1,0 +1,11 @@
+{
+	"provenance": "Production Replay UI renderer exercised with real local-git fixture evidence. Browser route interception mocked tRPC and artifact HTTP transport; no production DB results were seeded. GitHub metadata/transport were mocked by the separate engine test. Not public PR evidence.",
+	"checks": [
+		"step selection",
+		"baseline existing-failure vs regression",
+		"keyboard-accessible slider updates image clip",
+		"actual heatmap PNG decodes",
+		"no page errors"
+	],
+	"screenshots": ["replay-fixture-slider.png", "replay-fixture-heatmap.png"]
+}

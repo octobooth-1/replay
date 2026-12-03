@@ -1,0 +1,14 @@
+{
+	"provenance": "Actual production web server and Better Auth/PostgreSQL. No comparison was submitted and no PR results were seeded.",
+	"url": "http://localhost:3001",
+	"checks": [
+		"anonymous artifact denied",
+		"anonymous access state",
+		"real signup and organization activation",
+		"honest empty workspace",
+		"trust consent gates submission",
+		"mobile no horizontal overflow",
+		"no page errors"
+	],
+	"screenshots": ["replay-empty-workspace.png", "replay-mobile-workspace.png"]
+}

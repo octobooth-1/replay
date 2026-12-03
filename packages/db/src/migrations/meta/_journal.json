@@ -15,6 +15,13 @@
 			"when": 1795460175050,
 			"tag": "0001_better_auth_account_identity",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1796299065265,
+			"tag": "0002_odd_master_mold",
+			"breakpoints": true
 		}
 	]
 }

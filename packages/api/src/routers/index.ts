@@ -9,8 +9,10 @@ import {
 	publicProcedure,
 	router,
 } from "../index.ts";
+import { replayRouter } from "./replay.ts";
 
 export const appRouter = router({
+	replay: replayRouter,
 	healthCheck: publicProcedure.query(() => {
 		return "OK";
 	}),

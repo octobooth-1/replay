@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { auth } from "@internal-os/auth";
 import { db } from "@internal-os/db";
+import { createComparison } from "@internal-os/db/comparisons";
 import { enqueueJob } from "@internal-os/db/jobs";
 import { member, organization, user } from "@internal-os/db/schema/auth";
+import { comparison } from "@internal-os/db/schema/comparisons";
 import { job } from "@internal-os/db/schema/jobs";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -124,6 +126,72 @@ test("returning members can select an organization; API enforces membership and 
 		(await activeCaller.systemTestJob({ id: queued.id })).status,
 		"completed",
 	);
+	await assert.rejects(
+		activeCaller.replay.create({
+			repositoryUrl: "https://github.com/octobooth-1/replay-example",
+			pullRequestUrl: "https://github.com/octobooth-1/replay-example/pull/1",
+			// @ts-expect-error Verify that runtime validation also rejects untrusted input.
+			trusted: false,
+		}),
+		{ code: "BAD_REQUEST" },
+	);
+	const previousTrust = process.env.REPLAY_TRUSTED_REPOSITORIES;
+	process.env.REPLAY_TRUSTED_REPOSITORIES = "";
+	await assert.rejects(
+		activeCaller.replay.create({
+			repositoryUrl: "https://github.com/octobooth-1/replay-example",
+			pullRequestUrl: "https://github.com/octobooth-1/replay-example/pull/1",
+			trusted: true,
+		}),
+		{ code: "BAD_REQUEST" },
+	);
+	process.env.REPLAY_TRUSTED_REPOSITORIES = "octobooth-1/replay-example";
+	let replayRun: Awaited<ReturnType<typeof activeCaller.replay.create>>;
+	try {
+		replayRun = await activeCaller.replay.create({
+			repositoryUrl: "https://github.com/octobooth-1/replay-example",
+			pullRequestUrl: "https://github.com/octobooth-1/replay-example/pull/1",
+			trusted: true,
+		});
+	} finally {
+		if (previousTrust === undefined)
+			delete process.env.REPLAY_TRUSTED_REPOSITORIES;
+		else process.env.REPLAY_TRUSTED_REPOSITORIES = previousTrust;
+	}
+	assert.equal(replayRun.status, "queued");
+	const [persisted] = await db
+		.select()
+		.from(comparison)
+		.where(eq(comparison.id, replayRun.id));
+	assert.ok(persisted?.jobId, "run and durable job are persisted together");
+	jobs.push(persisted.jobId);
+	assert.equal(
+		(await activeCaller.replay.get({ id: replayRun.id })).id,
+		replayRun.id,
+	);
+	assert.ok(
+		(await activeCaller.replay.list()).some((run) => run.id === replayRun.id),
+	);
+	const foreignRun = await createComparison({
+		organizationId: foreignOrganizationId,
+		repositoryUrl: replayRun.repositoryUrl,
+		pullRequestUrl: replayRun.pullRequestUrl,
+	});
+	const [foreignPersisted] = await db
+		.select()
+		.from(comparison)
+		.where(eq(comparison.id, foreignRun.id));
+	assert.ok(foreignPersisted?.jobId);
+	jobs.push(foreignPersisted.jobId);
+	await assert.rejects(activeCaller.replay.get({ id: foreignRun.id }), {
+		code: "NOT_FOUND",
+	});
+	await assert.rejects(activeCaller.replay.stop({ id: foreignRun.id }), {
+		code: "NOT_FOUND",
+	});
+	assert.ok(
+		!(await activeCaller.replay.list()).some((run) => run.id === foreignRun.id),
+	);
 	const foreign = await enqueueJob({
 		type: "system.test",
 		payload: { organizationId: crypto.randomUUID() },
@@ -142,6 +210,9 @@ test("returning members can select an organization; API enforces membership and 
 	// Revoked membership must invalidate existing sessions, not just future logins.
 	await db.delete(member).where(eq(member.userId, userId));
 	await assert.rejects(activeCaller.organizationContext(), {
+		code: "FORBIDDEN",
+	});
+	await assert.rejects(activeCaller.replay.get({ id: replayRun.id }), {
 		code: "FORBIDDEN",
 	});
 	await assert.rejects(activeCaller.enqueueSystemTest({ message: "test" }), {
